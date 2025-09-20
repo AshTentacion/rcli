@@ -3,13 +3,15 @@ use std::fs;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use clap::Parser;
 use rcli::{
-    Base64SubCommand, Opts, SubCommand, TextKeyFormat, TextSubCommand, process_csv, process_decode,
-    process_encode, process_genpass, process_text_decrypt, process_text_encrypt,
-    process_text_generate, process_text_sign, process_text_verify,
+    Base64SubCommand, HttpSubCommand, Opts, SubCommand, TextKeyFormat, TextSubCommand, process_csv,
+    process_decode, process_encode, process_genpass, process_http_serve, process_text_decrypt,
+    process_text_encrypt, process_text_generate, process_text_sign, process_text_verify,
 };
 use zxcvbn::zxcvbn;
 
-fn main() -> anyhow::Result<()> {
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::fmt::init();
     let opts = Opts::parse();
     match opts.cmd {
         SubCommand::Csv(opts) => {
@@ -82,6 +84,9 @@ fn main() -> anyhow::Result<()> {
                     }
                 }
             }
+        },
+        SubCommand::Http(subcmd) => match subcmd {
+            HttpSubCommand::Serve(opts) => process_http_serve(opts.dir, opts.port).await?,
         },
     }
     Ok(())

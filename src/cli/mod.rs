@@ -1,6 +1,7 @@
 mod base64;
 mod csv;
 mod genpass;
+mod http;
 mod text;
 
 use std::path::{Path, PathBuf};
@@ -10,6 +11,7 @@ pub use csv::OutputFormat;
 
 use crate::cli::{csv::CsvOpts, genpass::GenPassOpts};
 pub use base64::{Base64Format, Base64SubCommand};
+pub use http::HttpSubCommand;
 pub use text::{TextKeyFormat, TextSignFormat, TextSubCommand};
 
 #[derive(Debug, Parser)]
@@ -29,6 +31,8 @@ pub enum SubCommand {
     Base64(Base64SubCommand),
     #[command(subcommand)]
     Text(TextSubCommand),
+    #[command(subcommand)]
+    Http(HttpSubCommand),
 }
 
 fn verify_file(filename: &str) -> Result<String, &'static str> {

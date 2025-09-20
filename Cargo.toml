@@ -9,6 +9,7 @@ license = "MIT"
 
 [dependencies]
 anyhow = "1.0.99"
+axum = { version = "0.8.4", features = ["http2", "query", "tracing"] }
 base64 = "0.22.1"
 blake3 = "1.8.2"
 chacha20poly1305 = "0.10.1"
@@ -19,5 +20,8 @@ rand = "0.8.5"
 serde = { version = "1.0.225", features = ["derive"] }
 serde_json = "1.0.145"
 serde_yaml = "0.9.34-deprecated"
+tokio = { version = "1.47.1", features = ["rt", "rt-multi-thread", "macros", "net", "fs"] }
 toml = "0.9.7"
+tracing = "0.1.41"
+tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }
 zxcvbn = "3.1.0"
