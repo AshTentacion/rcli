@@ -1,6 +1,11 @@
 mod cli;
 mod process;
+mod utils;
 
-pub use cli::{Base64SubCommand, Opts, SubCommand};
+pub use cli::{Base64SubCommand, Opts, SubCommand, TextKeyFormat, TextSignFormat, TextSubCommand};
 pub use process::{Player, process_csv, process_genpass};
-pub use process::{process_decode, process_encode};
+pub use process::{
+    process_decode, process_encode, process_text_decrypt, process_text_encrypt,
+    process_text_generate, process_text_sign, process_text_verify,
+};
+pub use utils::*;
