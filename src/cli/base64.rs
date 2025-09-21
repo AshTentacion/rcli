@@ -1,7 +1,10 @@
 use core::fmt;
 use std::str::FromStr;
 
+use anyhow::Ok;
 use clap::Parser;
+
+use crate::{CmdExecutor, process_decode, process_encode};
 
 use super::verify_file;
 
@@ -33,6 +36,32 @@ pub struct Base64DecodeOpts {
 pub enum Base64Format {
     Standard,
     UrlSafe,
+}
+
+impl CmdExecutor for Base64SubCommand {
+    async fn execute(self) -> anyhow::Result<()> {
+        match self {
+            Base64SubCommand::Encode(opts) => opts.execute().await,
+            Base64SubCommand::Decode(opts) => opts.execute().await,
+        }
+    }
+}
+
+impl CmdExecutor for Base64EncodeOpts {
+    async fn execute(self) -> anyhow::Result<()> {
+        let encode = process_encode(&self.input, self.format)?;
+        println!("{}", encode);
+        Ok(())
+    }
+}
+
+impl CmdExecutor for Base64DecodeOpts {
+    async fn execute(self) -> anyhow::Result<()> {
+        let decode = process_decode(&self.input, self.format)?;
+        let decode = String::from_utf8(decode)?;
+        println!("{}", decode);
+        Ok(())
+    }
 }
 
 fn parse_base64_format(format: &str) -> Result<Base64Format, anyhow::Error> {

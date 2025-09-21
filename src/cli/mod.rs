@@ -9,7 +9,10 @@ use std::path::{Path, PathBuf};
 use clap::Parser;
 pub use csv::OutputFormat;
 
-use crate::cli::{csv::CsvOpts, genpass::GenPassOpts};
+use crate::{
+    CmdExecutor,
+    cli::{csv::CsvOpts, genpass::GenPassOpts},
+};
 pub use base64::{Base64Format, Base64SubCommand};
 pub use http::HttpSubCommand;
 pub use text::{TextKeyFormat, TextSignFormat, TextSubCommand};
@@ -33,6 +36,18 @@ pub enum SubCommand {
     Text(TextSubCommand),
     #[command(subcommand)]
     Http(HttpSubCommand),
+}
+
+impl CmdExecutor for SubCommand {
+    async fn execute(self) -> anyhow::Result<()> {
+        match self {
+            SubCommand::Csv(opts) => opts.execute().await,
+            SubCommand::GenPass(opts) => opts.execute().await,
+            SubCommand::Base64(cmd) => cmd.execute().await,
+            SubCommand::Text(cmd) => cmd.execute().await,
+            SubCommand::Http(cmd) => cmd.execute().await,
+        }
+    }
 }
 
 fn verify_file(filename: &str) -> Result<String, &'static str> {

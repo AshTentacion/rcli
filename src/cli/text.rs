@@ -1,10 +1,16 @@
 use core::fmt;
 use std::{fmt::Display, path::PathBuf, str::FromStr};
 
-use anyhow::Result;
+use anyhow::{Ok, Result};
 use clap::Parser;
+use tokio::fs;
 
 use super::{verify_file, verify_path};
+use crate::{
+    CmdExecutor, process_text_decrypt, process_text_encrypt, process_text_generate,
+    process_text_sign, process_text_verify,
+};
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 
 #[derive(Debug, Parser)]
 pub enum TextSubCommand {
@@ -72,6 +78,74 @@ pub struct TextKeyGenerateOpts {
 pub enum TextSignFormat {
     Blake3,
     Ed25519,
+}
+
+impl CmdExecutor for TextSubCommand {
+    async fn execute(self) -> anyhow::Result<()> {
+        match self {
+            TextSubCommand::Sign(opts) => opts.execute().await,
+            TextSubCommand::Verify(opts) => opts.execute().await,
+            TextSubCommand::Encrypt(opts) => opts.execute().await,
+            TextSubCommand::Decrypt(opts) => opts.execute().await,
+            TextSubCommand::Key(opts) => opts.execute().await,
+        }
+    }
+}
+
+impl CmdExecutor for TextSignOpts {
+    async fn execute(self) -> anyhow::Result<()> {
+        let sig = process_text_sign(&self.input, &self.key, self.format)?;
+        println!("{}", sig);
+        Ok(())
+    }
+}
+
+impl CmdExecutor for TextVerifyOpts {
+    async fn execute(self) -> anyhow::Result<()> {
+        let verified = process_text_verify(&self.input, &self.key, self.format, &self.sig)?;
+        println!("{}", verified);
+        Ok(())
+    }
+}
+
+impl CmdExecutor for TextEncryptOpts {
+    async fn execute(self) -> anyhow::Result<()> {
+        let encrypt_ret = process_text_encrypt(&self.input, &self.key)?;
+        let ciphertext = URL_SAFE_NO_PAD.encode(&encrypt_ret[0]);
+        let nonce = URL_SAFE_NO_PAD.encode(&encrypt_ret[1]);
+        println!("ciphertext: {}, nonce: {}", ciphertext, nonce);
+        Ok(())
+    }
+}
+
+impl CmdExecutor for TextDecryptOpts {
+    async fn execute(self) -> anyhow::Result<()> {
+        let plaintext = process_text_decrypt(&self.input, &self.key, &self.nonce)?;
+        println!("plaintext: {}", plaintext);
+        Ok(())
+    }
+}
+
+impl CmdExecutor for TextKeyGenerateOpts {
+    async fn execute(self) -> anyhow::Result<()> {
+        let key = process_text_generate(self.format)?;
+        match self.format {
+            TextKeyFormat::Blake3 => {
+                let name = self.output.join("blake3.txt");
+                fs::write(name, &key[0]).await?;
+            }
+            TextKeyFormat::Ed25519 => {
+                let name = &self.output;
+                fs::write(name.join("ed25519.sk"), &key[0]).await?;
+                fs::write(name.join("ed25519.pk"), &key[1]).await?;
+            }
+            TextKeyFormat::Chacha20Poly1305 => {
+                let name = self.output.join("chacha20poly1305.txt");
+                fs::write(name, &key[0]).await?;
+            }
+        }
+        Ok(())
+    }
 }
 
 fn parse_format(format: &str) -> Result<TextSignFormat, anyhow::Error> {
