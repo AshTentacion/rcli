@@ -3,6 +3,7 @@ use std::{fmt::Display, path::PathBuf, str::FromStr};
 
 use anyhow::{Ok, Result};
 use clap::Parser;
+use enum_dispatch::enum_dispatch;
 use tokio::fs;
 
 use super::{verify_file, verify_path};
@@ -13,6 +14,7 @@ use crate::{
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 
 #[derive(Debug, Parser)]
+#[enum_dispatch(CmdExecutor)]
 pub enum TextSubCommand {
     #[command(name = "sign", about = "sign a message with a private/shared key")]
     Sign(TextSignOpts),
@@ -78,18 +80,6 @@ pub struct TextKeyGenerateOpts {
 pub enum TextSignFormat {
     Blake3,
     Ed25519,
-}
-
-impl CmdExecutor for TextSubCommand {
-    async fn execute(self) -> anyhow::Result<()> {
-        match self {
-            TextSubCommand::Sign(opts) => opts.execute().await,
-            TextSubCommand::Verify(opts) => opts.execute().await,
-            TextSubCommand::Encrypt(opts) => opts.execute().await,
-            TextSubCommand::Decrypt(opts) => opts.execute().await,
-            TextSubCommand::Key(opts) => opts.execute().await,
-        }
-    }
 }
 
 impl CmdExecutor for TextSignOpts {

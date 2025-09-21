@@ -7,15 +7,9 @@ mod text;
 use std::path::{Path, PathBuf};
 
 use clap::Parser;
-pub use csv::OutputFormat;
+use enum_dispatch::enum_dispatch;
 
-use crate::{
-    CmdExecutor,
-    cli::{csv::CsvOpts, genpass::GenPassOpts},
-};
-pub use base64::{Base64Format, Base64SubCommand};
-pub use http::HttpSubCommand;
-pub use text::{TextKeyFormat, TextSignFormat, TextSubCommand};
+pub use self::{base64::*, csv::*, genpass::*, http::*, text::*};
 
 #[derive(Debug, Parser)]
 #[command(name = "rcli", author, version, about, long_about = None)]
@@ -25,6 +19,7 @@ pub struct Opts {
 }
 
 #[derive(Debug, Parser)]
+#[enum_dispatch(CmdExecutor)]
 pub enum SubCommand {
     #[command(name = "csv", about = "show csv or convert csv to json")]
     Csv(CsvOpts),
@@ -36,18 +31,6 @@ pub enum SubCommand {
     Text(TextSubCommand),
     #[command(subcommand)]
     Http(HttpSubCommand),
-}
-
-impl CmdExecutor for SubCommand {
-    async fn execute(self) -> anyhow::Result<()> {
-        match self {
-            SubCommand::Csv(opts) => opts.execute().await,
-            SubCommand::GenPass(opts) => opts.execute().await,
-            SubCommand::Base64(cmd) => cmd.execute().await,
-            SubCommand::Text(cmd) => cmd.execute().await,
-            SubCommand::Http(cmd) => cmd.execute().await,
-        }
-    }
 }
 
 fn verify_file(filename: &str) -> Result<String, &'static str> {
